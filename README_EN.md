@@ -9,3 +9,9 @@ CustoMIUIzer A13 is an Xposed module for customizing the system UI, launcher, an
 See the [source repository README](https://github.com/thetvplus/customiuizer-a13/blob/main/README_EN.md) for installation, framework, and device requirements. Before upgrading from a version signed with the previous certificate, read [signing and upgrades](https://github.com/thetvplus/customiuizer-a13/blob/main/COMPATIBILITY.md#签名与升级).
 
 [Report an issue](https://github.com/thetvplus/customiuizer-a13/issues)
+
+## Support development
+
+Support development and maintenance via [WeChat](https://raw.githubusercontent.com/thetvplus/customiuizer-a13/580e2dd5fa4bbecae9d2157e7a1d6a172acb09be/app/src/main/res/drawable-nodpi/wechat_donation_code.webp) or [PayPal](https://paypal.me/Jinjitv). Select the code to view or save the full-size image.
+
+<img src="https://raw.githubusercontent.com/thetvplus/customiuizer-a13/580e2dd5fa4bbecae9d2157e7a1d6a172acb09be/app/src/main/res/drawable-nodpi/wechat_donation_code.webp" alt="WeChat donation code" width="320">

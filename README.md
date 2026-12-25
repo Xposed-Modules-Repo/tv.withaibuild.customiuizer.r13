@@ -9,3 +9,9 @@
 安装、框架和设备要求见[主仓库说明](https://github.com/thetvplus/customiuizer-a13/blob/main/README.md)。从使用旧证书的版本升级前，请先阅读[签名与升级](https://github.com/thetvplus/customiuizer-a13/blob/main/COMPATIBILITY.md#签名与升级)。
 
 [问题反馈](https://github.com/thetvplus/customiuizer-a13/issues)
+
+## 支持开发
+
+可以通过[微信赞赏码](https://raw.githubusercontent.com/thetvplus/customiuizer-a13/580e2dd5fa4bbecae9d2157e7a1d6a172acb09be/app/src/main/res/drawable-nodpi/wechat_donation_code.webp)或 [PayPal](https://paypal.me/Jinjitv) 支持后续开发与维护。点击赞赏码可查看或保存原图。
+
+<img src="https://raw.githubusercontent.com/thetvplus/customiuizer-a13/580e2dd5fa4bbecae9d2157e7a1d6a172acb09be/app/src/main/res/drawable-nodpi/wechat_donation_code.webp" alt="微信赞赏码" width="320">
