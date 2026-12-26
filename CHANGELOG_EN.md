@@ -2,6 +2,31 @@
 
 [简体中文](CHANGELOG.md) | English
 
+## r2612.2 — 2026-12-26
+
+`versionCode 146`. Upgrade directly from `r2612.1 / 145`. This release targets MIUI 14 on Android 13. HyperOS 1 on Android 13 remains experimental.
+
+### Settings and backups
+
+- Fixed headers overlapping the status bar and updated themes, menus and groups across settings. Find Language under Settings on the home page and restart controls in the home menu. Removed the releases link from About.
+- Search ranks exact titles first and recognizes previous launcher names, volume styles and Deck sizing options. Arabic search handles localized digits and optional vowel marks. Combine an app name and package name in the picker and drag the list to dismiss the keyboard.
+- Backup and restore use the system file picker and run in the background. Restore checks file contents and setting types, preferring current keys over older aliases. Restore and reset update the language, launcher icons and auto-rotate tile. Fixed language changes after rotation and invalid shortcuts overwriting drafts.
+
+### Volume and launcher
+
+- Choose the new iOS 12 central HUD under System → Audio → iOS volume HUD and adjust its vertical position. The side bar remains the default. Restart System UI to apply changes.
+- Adjust blur separately for the expanded and collapsed panels. Each keeps system dimming at its default setting. Separate notification volume uses the native slider when available. Fixed stale styling when switching columns or replacing panels.
+- Fixed icon title size, shadows and app aliases. Removing an alias restores the current launcher name. iOS Deck taps follow card scale and rotation and ignore removed tasks. Set Recents to Horizontal before enabling Deck, then restart the launcher.
+
+### System and compatibility
+
+- Fixed 5G and refresh rate tiles inadvertently toggling NFC and restored tap vibration. The keyboard back icon setting for gesture navigation on Chinese ROMs is now under Keyboard.
+- Fixed cross-profile alarm queries, weekday rollover and alarm icons on both sides of the status bar. Corrected clock margins, Wi-Fi standard numbers and mobile network labels. Reused notification cards now clear stale colors. Cloned apps use the icon from the correct user profile.
+- Fixed notification taps sometimes failing to open floating windows. System UI keeps reply drafts and handles lock screen, cross-profile and full-screen notifications as usual. Floating window exclusions leave shared system lists intact.
+- Fixed sticky floating windows and the volume-down double press for the flashlight on some HyperOS 1 devices. The power button can run a separate double-press action.
+- A single completed tap on the lock screen prompt requests system authentication once. Double tap to sleep uses touch timestamps. Unfamiliar PIN layouts keep their original keys. Sidebar shortcuts survive handle recreation without affecting unrelated backgrounds.
+- Corrected extra navigation buttons after rotation and reduced redraws. Screenshot quality changes apply only to the matching encoder. Fixed missing or stale icons and text during concurrent resource updates.
+
 ## r2612.1 — 2026-12-25
 
 `versionCode 145`. You can upgrade directly from `r13.14.3 / 144`. Monthly releases continue to target MIUI 14 on Android 13. HyperOS 1 support remains experimental.

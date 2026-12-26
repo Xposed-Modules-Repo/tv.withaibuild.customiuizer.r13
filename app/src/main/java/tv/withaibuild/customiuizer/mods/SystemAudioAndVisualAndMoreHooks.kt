@@ -128,7 +128,7 @@ object SystemAudioAndVisualAndMoreHooks {
                 if (!MainModule.mPrefs.getBoolean("system_firstpress")) return
                 if (param.getArg(0) != AudioManager.STREAM_MUSIC || param.getArg(2) != false) return
                 if (controllerField.get(param.thisObject) == null) return
-                param.setResult(false)
+                param.result = false
             }
         })
     }
@@ -244,7 +244,7 @@ object SystemAudioAndVisualAndMoreHooks {
         ModuleHelper.findAndHookMethod(StatusBarCls, lpparam.classLoader, "onStateChanged", Int::class.javaPrimitiveType, object : MethodHook() {
             override fun before(param: BeforeHookCallback) {
                 val mNotificationPanel = XposedHelpers.getObjectField(param.thisObject, "mQSContainer")
-                if (param.args[0] == 1) {
+                if (param.getArg(0) == 1) {
                     XposedHelpers.callMethod(mNotificationPanel, "setShowQSPanel", false)
                 } else {
                     val mHandler = XposedHelpers.getObjectField(param.thisObject, "mHandler") as? Handler ?: return
@@ -268,52 +268,27 @@ object SystemAudioAndVisualAndMoreHooks {
         })
     }
 
-    private val formatterAlarm = SimpleDateFormat("H:m", Locale.ENGLISH)
-
     private fun hookUpdateTime(thisObject: Any, isSingle: Boolean) {
         try {
-            var mCurrentDate: TextView? = null
-            var mCurrentDateLarge: TextView? = null
-            if (isSingle) {
-                try {
-                    mCurrentDate = XposedHelpers.getObjectField(thisObject, "mCurrentDate") as? TextView
-                } catch (t: Throwable) {
-                    if (t is OutOfMemoryError) throw t
-                }
-                try {
-                    mCurrentDateLarge = XposedHelpers.getObjectField(thisObject, "mCurrentDateLarge") as? TextView
-                } catch (t: Throwable) {
-                    if (t is OutOfMemoryError) throw t
-                }
-            } else {
-                try {
-                    mCurrentDate = XposedHelpers.getObjectField(thisObject, "mLocalDate") as? TextView
-                } catch (t: Throwable) {
-                    if (t is OutOfMemoryError) throw t
-                }
-            }
-            if (mCurrentDate == null && mCurrentDateLarge == null) return
-
+            val mCurrentDate = ModuleHelper.getObjectFieldSilently(thisObject, if (isSingle) "mCurrentDate" else "mLocalDate") as? TextView
+            val mCurrentDateLarge = if (isSingle) ModuleHelper.getObjectFieldSilently(thisObject, "mCurrentDateLarge") as? TextView else null
             val mContext = mCurrentDate?.context ?: mCurrentDateLarge?.context ?: return
 
             var timestamp = ModuleHelper.getNextMIUIAlarmTime(mContext)
-            if (timestamp == 0L && MainModule.mPrefs.getBoolean("system_lsalarm_all"))
+            if (timestamp <= 0L && MainModule.mPrefs.getBoolean("system_lsalarm_all"))
                 timestamp = HookUtils.getNextStockAlarmTime(mContext)
-            if (timestamp == 0L) return
+            if (timestamp <= 0L) return
 
             val alarmStr = StringBuilder()
             alarmStr.append("\n").append(ModuleHelper.getModuleRes(mContext).getString(R.string.system_statusbaricons_alarm_title)).append(" ")
             val format = MainModule.mPrefs.getStringAsInt("system_lsalarm_format", 1)
             if (format == 1 || format == 3) {
                 val dateFormat = SimpleDateFormat(DateFormat.getBestDateTimePattern(Locale.getDefault(), if (DateFormat.is24HourFormat(mContext)) "EHmm" else "EHmma"), Locale.getDefault())
-                dateFormat.timeZone = TimeZone.getDefault()
-                val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
-                calendar.timeInMillis = timestamp
-                alarmStr.append(dateFormat.format(calendar.time))
+                alarmStr.append(dateFormat.format(Date(timestamp)))
             }
             if (format == 2 || format == 3) {
                 val timeStr = StringBuilder(DateUtils.getRelativeTimeSpanString(timestamp, java.lang.System.currentTimeMillis(), 0, DateUtils.FORMAT_ABBREV_RELATIVE))
-                timeStr.setCharAt(0, Character.toLowerCase(timeStr[0]))
+                if (timeStr.isNotEmpty()) timeStr[0] = timeStr[0].lowercaseChar()
                 alarmStr.append(if (format == 3) " ($timeStr)" else timeStr)
             }
             if (mCurrentDate != null) {
@@ -335,7 +310,7 @@ object SystemAudioAndVisualAndMoreHooks {
                 mCurrentDateLarge.append(span)
             }
         } catch (t: Throwable) {
-            if (t is OutOfMemoryError) throw t
+            RuntimeFatality.throwIfFatal(t)
             XposedHelpers.log(t)
         }
     }
@@ -344,12 +319,14 @@ object SystemAudioAndVisualAndMoreHooks {
     fun LockScreenAlarmHook(lpparam: PackageReadyParam) {
         ModuleHelper.findAndHookMethod("com.android.keyguard.clock.MiuiKeyguardSingleClock", lpparam.classLoader, "updateTime", object : MethodHook() {
             override fun after(param: AfterHookCallback) {
+                if (param.throwable != null || param.isSkipped) return
                 val mMiuiBaseClock = XposedHelpers.getObjectField(param.thisObject, "mMiuiBaseClock")
                 if (mMiuiBaseClock != null) hookUpdateTime(mMiuiBaseClock, true)
             }
         })
         ModuleHelper.findAndHookMethod("com.android.keyguard.clock.MiuiKeyguardDualClock", lpparam.classLoader, "updateTime", object : MethodHook() {
             override fun after(param: AfterHookCallback) {
+                if (param.throwable != null || param.isSkipped) return
                 val mMiuiDualClock = XposedHelpers.getObjectField(param.thisObject, "mMiuiDualClock")
                 if (mMiuiDualClock != null) hookUpdateTime(mMiuiDualClock, false)
             }
@@ -454,7 +431,7 @@ object SystemAudioAndVisualAndMoreHooks {
         val wpuClass = "com.android.server.wm.WindowProcessUtils"
         ModuleHelper.hookAllMethods(wpuClass, lpparam.classLoader, "getPerceptibleRecentAppList", object : MethodHook() {
             override fun after(param: AfterHookCallback) {
-                param.setResult(null)
+                param.result = null
             }
         })
     }
@@ -484,53 +461,64 @@ object SystemAudioAndVisualAndMoreHooks {
         ModuleHelper.findAndHookMethod("com.android.systemui.settings.brightness.BrightnessSliderView", lpparam.classLoader, "onFinishInflate", hook)
     }
 
-    private val startPos = FloatArray(2)
+    // MIUI can forward the same gesture through both intercept and touch callbacks.
+    internal class IndicationTap : MethodHook() {
+        private val bounds = Rect()
+        private val location = IntArray(2)
+        private var areaRef: WeakReference<View>? = null
+        private var downTime = -1L
+        private var x = 0f
+        private var y = 0f
+        private var slop = 0
 
-    private fun processLSEvent(param: AfterHookCallback) {
-        val event = param.args[0] as? MotionEvent ?: return
-        if (event.pointerCount > 1) return
-        val action = event.actionMasked
-        if (action != MotionEvent.ACTION_DOWN && action != MotionEvent.ACTION_UP) return
-
-        val mKeyguardBottomArea = XposedHelpers.getObjectField(param.thisObject, "mBottomAreaView") as? ViewGroup ?: return
-        val mIndicationArea = XposedHelpers.getObjectField(mKeyguardBottomArea, "mIndicationArea") as? ViewGroup ?: return
-        if (!HookUtils.isReallyVisible(mIndicationArea)) return
-
-        val coord = IntArray(2)
-        mIndicationArea.getLocationOnScreen(coord)
-        val rect = Rect(coord[0], coord[1], coord[0] + mIndicationArea.width, coord[1] + mIndicationArea.height)
-        if (!rect.contains(event.x.toInt(), event.y.toInt())) return
-
-        if (action == MotionEvent.ACTION_DOWN) {
-            startPos[0] = event.x
-            startPos[1] = event.y
-        } else if (action == MotionEvent.ACTION_UP) try {
-            val mContext = XposedHelpers.getObjectField(param.thisObject, "mContext") as? Context ?: return
-            val slop = ViewConfiguration.get(mContext).scaledTouchSlop
-            if (Math.abs(event.x - startPos[0]) > slop || Math.abs(event.y - startPos[1]) > slop) return
-            val mPanelViewController = XposedHelpers.getObjectField(param.thisObject, "mPanelViewController")
-            val statusBarKeyguardViewManager = XposedHelpers.getObjectField(mPanelViewController, "statusBarKeyguardViewManager")
-
-            XposedHelpers.callMethod(statusBarKeyguardViewManager, "showGenericBouncer", true)
-        } catch (t: Throwable) {
-            if (t is OutOfMemoryError) throw t
-            XposedHelpers.log(t)
+        override fun after(param: AfterHookCallback) {
+            val event = param.getArg(0) as? MotionEvent ?: return
+            val action = event.actionMasked
+            if (param.throwable != null || event.pointerCount != 1 || action == MotionEvent.ACTION_CANCEL) {
+                downTime = -1L
+                return
+            }
+            if (action != MotionEvent.ACTION_DOWN) {
+                if (downTime != event.downTime) return
+                if (kotlin.math.abs(event.rawX - x) > slop || kotlin.math.abs(event.rawY - y) > slop) {
+                    downTime = -1L
+                    return
+                }
+                if (action != MotionEvent.ACTION_UP) return
+            }
+            downTime = -1L
+            val owner = param.thisObject ?: return
+            val bottom = XposedHelpers.getObjectField(owner, "mBottomAreaView") ?: return
+            val area = XposedHelpers.getObjectField(bottom, "mIndicationArea") as? View ?: return
+            if (!area.isShown || area.alpha == 0f || !area.getLocalVisibleRect(bounds)) return
+            area.getLocationOnScreen(location)
+            bounds.offset(location[0], location[1])
+            if (event.rawX < bounds.left || event.rawX >= bounds.right ||
+                event.rawY < bounds.top || event.rawY >= bounds.bottom) return
+            if (action == MotionEvent.ACTION_DOWN) {
+                if (areaRef?.get() !== area) areaRef = WeakReference(area)
+                x = event.rawX
+                y = event.rawY
+                slop = ViewConfiguration.get(area.context).scaledTouchSlop
+                downTime = event.downTime
+            } else if (areaRef?.get() === area) {
+                val panel = XposedHelpers.getObjectField(owner, "mPanelViewController") ?: return
+                val manager = XposedHelpers.getObjectField(panel, "statusBarKeyguardViewManager") ?: return
+                XposedHelpers.callMethod(manager, "showGenericBouncer", true)
+            }
         }
     }
 
     @JvmStatic
     fun TapToUnlockHook(lpparam: PackageReadyParam) {
-        ModuleHelper.hookAllMethods("com.android.keyguard.injector.KeyguardPanelViewInjector", lpparam.classLoader, "onTouchEvent", object : MethodHook() {
-            override fun after(param: AfterHookCallback) {
-                processLSEvent(param)
+        val owner = XposedHelpers.findClassIfExists("com.android.keyguard.injector.KeyguardPanelViewInjector", lpparam.classLoader) ?: return
+        val tap = IndicationTap()
+        for (method in owner.declaredMethods) {
+            if ((method.name == "onTouchEvent" || method.name == "onInterceptTouchEvent") &&
+                method.returnType == Boolean::class.javaPrimitiveType && method.parameterTypes.firstOrNull() == MotionEvent::class.java) {
+                ModuleHelper.hookMethod(method, tap)
             }
-        })
-
-        ModuleHelper.hookAllMethods("com.android.keyguard.injector.KeyguardPanelViewInjector", lpparam.classLoader, "onInterceptTouchEvent", object : MethodHook() {
-            override fun after(param: AfterHookCallback) {
-                processLSEvent(param)
-            }
-        })
+        }
     }
 
     @JvmStatic
@@ -538,13 +526,13 @@ object SystemAudioAndVisualAndMoreHooks {
         val flagIndex = 2
         ModuleHelper.hookAllConstructors("com.android.server.wm.WindowSurfaceController", lpparam.classLoader, object : MethodHook() {
             override fun before(param: BeforeHookCallback) {
-                if (param.args.size <= 4) return
-                val windowType = param.args.getOrNull(4) as? Int ?: return
+                if (param.getArgsCount() <= 4) return
+                val windowType = param.getArg(4) as? Int ?: return
                 if (windowType != WindowManager.LayoutParams.TYPE_PHONE
                     && windowType != WindowManager.LayoutParams.TYPE_SYSTEM_OVERLAY
                     && windowType != WindowManager.LayoutParams.TYPE_SYSTEM_ALERT
                     && windowType != WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY) return
-                var flags = param.args.getOrNull(flagIndex) as? Int ?: return
+                var flags = param.getArg(flagIndex) as? Int ?: return
                 val skipFlag = 64
                 flags = flags or skipFlag
                 param.args[flagIndex] = flags

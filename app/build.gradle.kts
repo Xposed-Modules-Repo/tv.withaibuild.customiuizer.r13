@@ -60,8 +60,8 @@ val hasReleaseSigning = if (officialRelease && keystorePropertiesFile != null &&
     false
 }
 
-val lastVersion = 145
-val lastVersionName = "r2612.1"
+val lastVersion = 146
+val lastVersionName = "r2612.2"
 val releaseSourceSha = providers.gradleProperty("releaseSourceSha").orElse("")
 if (officialRelease) {
     check(hasReleaseSigning) { "Official A13 build requires complete external signing properties" }
@@ -194,7 +194,7 @@ val generateSettings = tasks.register<GenerateSettings>("generateSettings") {
     workingDir(rootDir)
     inputs.files(rootProject.file("tools/generate_settings.py"), rootProject.file("tools/check_settings_coverage.py"),
         file("src/main/java/tv/withaibuild/customiuizer/SettingsPages.kt"),
-        fileTree("src/main/res/xml") { include("prefs*.xml") }).withPathSensitivity(PathSensitivity.RELATIVE)
+        file("src/main/res/values/arrays.xml"), fileTree("src/main/res/xml") { include("prefs*.xml") }).withPathSensitivity(PathSensitivity.RELATIVE)
     outputDirectory.set(layout.buildDirectory.dir("generated/source/settings"))
     commandLine(providers.environmentVariable("PYTHON").orElse("python").get(), "-m", "tools.generate_settings",
         outputDirectory.get().asFile.relativeTo(rootDir).invariantSeparatorsPath)
